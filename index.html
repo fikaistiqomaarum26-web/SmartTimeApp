@@ -1,0 +1,482 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartTime - Aplikasi Absensi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/recharts/2.1.9/recharts.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // -- START: MOCK DATA & TRANSLATIONS --
+        const MOCK_USERS = {
+          "admin-01": { name: "Admin Utama", role: "admin", email: "admin@smarttime.app" },
+          "teacher-01": { name: "Budi Santoso", role: "teacher", email: "budi@smarttime.app" },
+          "student-01": { name: "Ani Yudhoyono", role: "student", email: "ani@smarttime.app", class: "10A" },
+          "student-02": { name: "Citra Lestari", role: "student", email: "citra@smarttime.app", class: "10A" },
+        };
+
+        const MOCK_SCHEDULES = [
+          { id: 'sch-01', day: 'Monday', time: '08:00 - 09:30', subject: 'Mathematics', teacher: 'Budi Santoso', class: '10A' },
+          { id: 'sch-02', day: 'Monday', time: '10:00 - 11:30', subject: 'Physics', teacher: 'Budi Santoso', class: '10A' },
+          { id: 'sch-03', day: 'Tuesday', time: '08:00 - 09:30', subject: 'Biology', teacher: 'Siti Aminah', class: '10B' },
+          { id: 'sch-04', day: new Date().toLocaleString('en-US', { weekday: 'long' }), time: '08:00 - 09:30', subject: 'History', teacher: 'Budi Santoso', class: '10A' },
+        ];
+
+        const MOCK_ATTENDANCE = [
+            { id: 'att-01', studentId: 'student-01', scheduleId: 'sch-04', date: new Date().toISOString().slice(0, 10), status: 'hadir', type: 'subject' },
+            { id: 'att-02', studentId: 'student-01', date: new Date().toISOString().slice(0, 10), status: 'hadir', type: 'daily' },
+            { id: 'att-03', studentId: 'student-01', date: new Date(new Date().setDate(new Date().getDate() - 1)).toISOString().slice(0, 10), status: 'hadir', type: 'daily' },
+            { id: 'att-04', studentId: 'student-01', date: new Date(new Date().setDate(new Date().getDate() - 2)).toISOString().slice(0, 10), status: 'sakit', type: 'daily' },
+            { id: 'att-05', studentId: 'student-01', date: new Date(new Date().setDate(new Date().getDate() - 3)).toISOString().slice(0, 10), status: 'hadir', type: 'daily' },
+            { id: 'att-12', studentId: 'student-01', date: '2025-08-15', status: 'hadir', type: 'daily' },
+            { id: 'att-06', studentId: 'student-02', date: new Date().toISOString().slice(0, 10), status: 'hadir', type: 'daily' },
+            { id: 'att-07', studentId: 'student-02', date: new Date(new Date().setDate(new Date().getDate() - 1)).toISOString().slice(0, 10), status: 'izin', type: 'daily' },
+            { id: 'att-08', studentId: 'student-02', date: new Date(new Date().setDate(new Date().getDate() - 2)).toISOString().slice(0, 10), status: 'alfa', type: 'daily' },
+            { id: 'att-09', studentId: 'student-02', date: new Date(new Date().setDate(new Date().getDate() - 3)).toISOString().slice(0, 10), status: 'hadir', type: 'daily' },
+            { id: 'att-10', studentId: 'teacher-01', date: new Date().toISOString().slice(0, 10), status: 'mengajar', type: 'teacher_daily'},
+            { id: 'att-11', studentId: 'teacher-01', date: new Date(new Date().setDate(new Date().getDate() - 1)).toISOString().slice(0, 10), status: 'mengajar', type: 'teacher_daily'},
+        ];
+
+        const translations = {
+          en: {
+            appName: "SmartTime", login: "Login", logout: "Logout", email: "Email Address", password: "Password", dashboard: "Dashboard", welcome: "Welcome", role: "Role", admin: "Admin", teacher: "Teacher", student: "Student", attendance: "Attendance", recap: "Recap", schedule: "Schedule", users: "Users", dailyAttendance: "Daily Attendance", markAttendance: "Mark Attendance", present: "Present", permit: "Permit", sick: "Sick", absent: "Absent", status: "Status", date: "Date", yourAttendance: "Your Attendance", attendanceRecap: "Attendance Recap", monthlyRecap: "Monthly Recap", scheduleReminder: "Schedule Reminder", todaySchedule: "Today's Schedule", noSchedule: "No schedule for today.", userManagement: "User Management", scheduleManagement: "Schedule Management", name: "Name", action: "Action", edit: "Edit", delete: "Delete", language: "Language", studentAttendance: "Student Attendance", class: "Class", subject: "Subject", time: "Time", day: "Day", addNewSchedule: "Add New Schedule", save: "Save", cancel: "Cancel", editSchedule: "Edit Schedule", selectSubject: "Select Subject", markClassAttendance: "Mark Attendance", attendanceMarked: "Attendance Marked", noSubjectSelected: "Please select a subject to see the student list.", subjectAttendance: "Subject Attendance", dailyClassAttendance: "Daily Class Attendance", markDailyAttendance: "Mark Daily Attendance", dailyAttendanceMarked: "Daily Attendance Marked", teacherDailyAttendance: "Teacher Daily Attendance", markTeaching: "Mark Teaching Today", teachingMarked: "Teaching Marked", monthlyStudentRecap: "Monthly Student Attendance Recap", noAttendanceData: "No attendance data for this month.",
+          },
+          id: {
+            appName: "SmartTime", login: "Masuk", logout: "Keluar", email: "Alamat Email", password: "Kata Sandi", dashboard: "Dasbor", welcome: "Selamat Datang", role: "Peran", admin: "Admin", teacher: "Guru", student: "Siswa", attendance: "Absensi", recap: "Rekap", schedule: "Jadwal", users: "Pengguna", dailyAttendance: "Absensi Harian", markAttendance: "Catat Absensi", present: "Hadir", permit: "Izin", sick: "Sakit", absent: "Alfa", status: "Status", date: "Tanggal", yourAttendance: "Absensi Anda", attendanceRecap: "Rekap Absensi", monthlyRecap: "Rekap Bulanan", scheduleReminder: "Pengingat Jadwal", todaySchedule: "Jadwal Hari Ini", noSchedule: "Tidak ada jadwal untuk hari ini.", userManagement: "Manajemen Pengguna", scheduleManagement: "Manajemen Jadwal", name: "Nama", action: "Aksi", edit: "Ubah", delete: "Hapus", language: "Bahasa", studentAttendance: "Absensi Siswa", class: "Kelas", subject: "Mata Pelajaran", time: "Waktu", day: "Hari", addNewSchedule: "Tambah Jadwal Baru", save: "Simpan", cancel: "Batal", editSchedule: "Ubah Jadwal", selectSubject: "Pilih Mata Pelajaran", markClassAttendance: "Absen Mata Pelajaran", attendanceMarked: "Sudah Absen", noSubjectSelected: "Silakan pilih mata pelajaran untuk melihat daftar siswa.", subjectAttendance: "Absensi Mata Pelajaran", dailyClassAttendance: "Absensi Kelas Harian", markDailyAttendance: "Absen Masuk Kelas", dailyAttendanceMarked: "Sudah Absen Masuk", teacherDailyAttendance: "Absensi Harian Guru", markTeaching: "Absen Mengajar Hari Ini", teachingMarked: "Sudah Absen Mengajar", monthlyStudentRecap: "Rekap Absensi Siswa Bulanan", noAttendanceData: "Tidak ada data absensi untuk bulan ini.",
+          }
+        };
+        // -- END: MOCK DATA & TRANSLATIONS --
+
+
+        // -- START: CONTEXTS (Authentication, Language, Schedule, Attendance) --
+        const AuthContext = React.createContext(null);
+        const LanguageContext = React.createContext(null);
+        const ScheduleContext = React.createContext(null);
+        const AttendanceContext = React.createContext(null);
+
+        const AuthProvider = ({ children }) => {
+          const [user, setUser] = React.useState(null);
+          const login = (email) => {
+            const userEntry = Object.entries(MOCK_USERS).find(([id, userData]) => userData.email === email);
+            if (userEntry) setUser({ id: userEntry[0], ...userEntry[1] });
+            else alert("User not found.");
+          };
+          const logout = () => setUser(null);
+          return <AuthContext.Provider value={{ user, login, logout }}>{children}</AuthContext.Provider>;
+        };
+
+        const LanguageProvider = ({ children }) => {
+          const [language, setLanguage] = React.useState('id');
+          const t = translations[language];
+          const toggleLanguage = () => setLanguage(prev => prev === 'id' ? 'en' : 'id');
+          return <LanguageContext.Provider value={{ language, t, toggleLanguage }}>{children}</LanguageContext.Provider>;
+        };
+
+        const ScheduleProvider = ({ children }) => {
+            const [schedules, setSchedules] = React.useState(MOCK_SCHEDULES);
+            const saveSchedule = (data) => {
+                const existing = schedules.find(s => s.id === data.id);
+                if (existing) setSchedules(schedules.map(s => s.id === data.id ? data : s));
+                else setSchedules([...schedules, { ...data, id: `sch-${Date.now()}` }]);
+            };
+            const deleteSchedule = (id) => {
+                if (window.confirm('Are you sure?')) setSchedules(schedules.filter(s => s.id !== id));
+            };
+            return <ScheduleContext.Provider value={{ schedules, saveSchedule, deleteSchedule }}>{children}</ScheduleContext.Provider>;
+        };
+
+        const AttendanceProvider = ({ children }) => {
+            const [attendanceRecords, setAttendanceRecords] = React.useState(MOCK_ATTENDANCE);
+            const saveAttendance = (newRecord) => {
+                const today = new Date().toISOString().slice(0, 10);
+                let recordIndex = -1;
+
+                if (newRecord.type === 'daily' || newRecord.type === 'teacher_daily') {
+                    recordIndex = attendanceRecords.findIndex(r => r.studentId === newRecord.studentId && r.date === today && r.type === newRecord.type);
+                } else { // type is 'subject'
+                    recordIndex = attendanceRecords.findIndex(r => r.studentId === newRecord.studentId && r.scheduleId === newRecord.scheduleId && r.date === today && r.type === 'subject');
+                }
+
+                if (recordIndex > -1) {
+                    const updated = [...attendanceRecords];
+                    updated[recordIndex].status = newRecord.status;
+                    setAttendanceRecords(updated);
+                } else {
+                    setAttendanceRecords([...attendanceRecords, { id: `att-${Date.now()}`, date: today, ...newRecord }]);
+                }
+            };
+            return <AttendanceContext.Provider value={{ attendanceRecords, saveAttendance }}>{children}</AttendanceContext.Provider>;
+        };
+
+        const useAuth = () => React.useContext(AuthContext);
+        const useLanguage = () => React.useContext(LanguageContext);
+        const useSchedule = () => React.useContext(ScheduleContext);
+        const useAttendance = () => React.useContext(AttendanceContext);
+        // -- END: CONTEXTS --
+
+
+        // -- START: REUSABLE UI COMPONENTS --
+        const Card = ({ title, children, className }) => (
+          <div className={`bg-white rounded-xl shadow-md p-6 ${className}`}><h2 className="text-xl font-bold text-gray-800 mb-4">{title}</h2>{children}</div>
+        );
+        const Button = ({ children, onClick, className = 'bg-blue-600 hover:bg-blue-700', disabled }) => (
+          <button onClick={onClick} className={`text-white font-bold py-2 px-4 rounded-lg transition duration-300 ${className} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`} disabled={disabled}>{children}</button>
+        );
+        const LanguageSwitcher = () => {
+            const { language, toggleLanguage } = useLanguage();
+            return <button onClick={toggleLanguage} className="flex items-center space-x-2 text-gray-600 hover:text-blue-600"><svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5h12M9 3v2m4 13l4-4M19 17v-2m-4-4l-4 4m0 0l-4-4m4 4V3" /></svg><span className="font-semibold">{language === 'id' ? 'EN' : 'ID'}</span></button>;
+        }
+        // -- END: REUSABLE UI COMPONENTS --
+
+        // -- START: DASHBOARD COMPONENTS --
+        const AttendanceRecapChart = ({ title }) => {
+            const { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } = window.Recharts || {};
+
+            const { t } = useLanguage();
+            const { user } = useAuth();
+            const { attendanceRecords } = useAttendance();
+            
+            if (!PieChart) {
+                return <Card title={title}><p>Memuat diagram...</p></Card>;
+            }
+
+            const COLORS = { hadir: '#10B981', izin: '#FBBF24', sakit: '#3B82F6', alfa: '#EF4444' };
+            const statusKeyMap = { [t.present]: 'hadir', [t.permit]: 'izin', [t.sick]: 'sakit', [t.absent]: 'alfa' };
+
+            const data = React.useMemo(() => {
+                const now = new Date();
+                const currentMonth = now.getMonth();
+                const currentYear = now.getFullYear();
+
+                let relevantRecords = [];
+                if (user.role === 'student') {
+                    relevantRecords = attendanceRecords.filter(r => {
+                        const recordDate = new Date(r.date);
+                        return r.studentId === user.id && (r.type === 'daily' || r.type === 'subject') && recordDate.getMonth() === currentMonth && recordDate.getFullYear() === currentYear;
+                    });
+                } else { // Admin and Teacher see all student records
+                    relevantRecords = attendanceRecords.filter(r => {
+                        const recordDate = new Date(r.date);
+                        const studentUser = MOCK_USERS[r.studentId];
+                        return (r.type === 'daily' || r.type === 'subject') && studentUser?.role === 'student' && recordDate.getMonth() === currentMonth && recordDate.getFullYear() === currentYear;
+                    });
+                }
+
+                const stats = relevantRecords.reduce((acc, record) => {
+                    if (record.status && record.status !== 'mengajar') {
+                        acc[record.status] = (acc[record.status] || 0) + 1;
+                    }
+                    return acc;
+                }, {});
+
+                return [
+                    { name: t.present, value: stats.hadir || 0 },
+                    { name: t.permit, value: stats.izin || 0 },
+                    { name: t.sick, value: stats.sakit || 0 },
+                    { name: t.absent, value: stats.alfa || 0 },
+                ].filter(item => item.value > 0);
+            }, [attendanceRecords, user, t]);
+
+            if (data.length === 0) {
+                return <Card title={title}><p className="text-gray-500">{t.noAttendanceData}</p></Card>;
+            }
+
+            return (
+                <Card title={title}>
+                    <div className="w-full h-72">
+                        <ResponsiveContainer>
+                            <PieChart>
+                                <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
+                                    {data.map((entry, index) => (
+                                        <Cell key={`cell-${index}`} fill={COLORS[statusKeyMap[entry.name]]} />
+                                    ))}
+                                </Pie>
+                                <Tooltip formatter={(value, name) => [value, name]} />
+                                <Legend />
+                            </PieChart>
+                        </ResponsiveContainer>
+                    </div>
+                </Card>
+            );
+        };
+
+
+        const ScheduleModule = ({ schedules, userRole }) => {
+            const { t } = useLanguage();
+            const today = new Date().toLocaleString('en-US', { weekday: 'long' });
+            const todaySchedules = schedules.filter(s => s.day === today);
+            return (<Card title={t.todaySchedule}>{todaySchedules.length > 0 ? (<ul className="space-y-3">{todaySchedules.map(s => (<li key={s.id} className="p-3 bg-blue-50 rounded-lg"><p className="font-bold text-blue-800">{s.subject}</p><p className="text-sm text-gray-600">{s.time}</p>{userRole !== 'teacher' && <p className="text-sm text-gray-600">{t.teacher}: {s.teacher}</p>}{userRole !== 'student' && <p className="text-sm text-gray-600">{t.class}: {s.class}</p>}</li>))}</ul>) : (<p className="text-gray-500">{t.noSchedule}</p>)}</Card>);
+        };
+
+        const ScheduleModal = ({ isOpen, onClose, onSave, schedule, t, user }) => {
+            const [formData, setFormData] = React.useState({});
+            React.useEffect(() => {
+                if (schedule) {
+                    setFormData(schedule);
+                } else {
+                    const initialData = { day: 'Monday', time: '', subject: '', teacher: '', class: '' };
+                    if (user?.role === 'teacher') {
+                        initialData.teacher = user.name;
+                    }
+                    setFormData(initialData);
+                }
+            }, [schedule, user, isOpen]);
+            if (!isOpen) return null;
+            const handleChange = (e) => setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
+            const handleSubmit = (e) => { e.preventDefault(); onSave(formData); onClose(); };
+            return (<div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50"><div className="bg-white p-6 rounded-lg shadow-xl w-full max-w-lg"><h2 className="text-2xl font-bold mb-4">{schedule ? t.editSchedule : t.addNewSchedule}</h2><form onSubmit={handleSubmit} className="space-y-4"><div><label className="block text-sm font-medium">{t.day}</label><select name="day" value={formData.day || 'Monday'} onChange={handleChange} className="w-full mt-1 p-2 border rounded-md">{['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map(d => <option key={d} value={d}>{d}</option>)}</select></div><div><label className="block text-sm font-medium">{t.time}</label><input type="text" name="time" value={formData.time || ''} onChange={handleChange} className="w-full mt-1 p-2 border rounded-md" placeholder="e.g., 08:00 - 09:30" /></div><div><label className="block text-sm font-medium">{t.subject}</label><input type="text" name="subject" value={formData.subject || ''} onChange={handleChange} className="w-full mt-1 p-2 border rounded-md" /></div><div><label className="block text-sm font-medium">{t.teacher}</label><input type="text" name="teacher" value={formData.teacher || ''} onChange={handleChange} className="w-full mt-1 p-2 border rounded-md" disabled={user?.role === 'teacher'} /></div><div><label className="block text-sm font-medium">{t.class}</label><input type="text" name="class" value={formData.class || ''} onChange={handleChange} className="w-full mt-1 p-2 border rounded-md" placeholder="e.g., 10A" /></div><div className="flex justify-end space-x-3 pt-4"><Button onClick={onClose} className="bg-gray-500 hover:bg-gray-600">{t.cancel}</Button><Button type="submit">{t.save}</Button></div></form></div></div>);
+        };
+
+        const ScheduleManagement = ({ schedules, onSave, onDelete, t, user }) => {
+            const [isModalOpen, setIsModalOpen] = React.useState(false);
+            const [editingSchedule, setEditingSchedule] = React.useState(null);
+            const displayedSchedules = user?.role === 'teacher' ? schedules.filter(s => s.teacher === user.name) : schedules;
+            const openEditModal = (s) => { setEditingSchedule(s); setIsModalOpen(true); };
+            const openAddModal = () => { setEditingSchedule(null); setIsModalOpen(true); };
+            return (<Card title={t.scheduleManagement}><div className="mb-4"><Button onClick={openAddModal}>{t.addNewSchedule}</Button></div><div className="overflow-x-auto"><table className="w-full text-left"><thead><tr className="border-b"><th className="py-2">{t.day}</th><th className="py-2">{t.time}</th><th className="py-2">{t.subject}</th>{user.role === 'admin' && <th className="py-2">{t.teacher}</th>}<th className="py-2">{t.class}</th><th className="py-2">{t.action}</th></tr></thead><tbody>{displayedSchedules.map(s => (<tr key={s.id} className="border-b"><td className="py-2">{s.day}</td><td className="py-2">{s.time}</td><td className="py-2">{s.subject}</td>{user.role === 'admin' && <td className="py-2">{s.teacher}</td>}<td className="py-2">{s.class}</td><td className="py-2 space-x-2"><button onClick={() => openEditModal(s)} className="text-blue-500 hover:underline">{t.edit}</button><button onClick={() => onDelete(s.id)} className="text-red-500 hover:underline">{t.delete}</button></td></tr>))}</tbody></table></div><ScheduleModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSave={onSave} schedule={editingSchedule} t={t} user={user}/></Card>);
+        };
+
+        const TeacherDailyAttendance = () => {
+            const { user } = useAuth();
+            const { t } = useLanguage();
+            const { attendanceRecords, saveAttendance } = useAttendance();
+
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const hasAttended = attendanceRecords.some(r => r.studentId === user.id && r.date === todayStr && r.type === 'teacher_daily');
+
+            const handleMark = () => {
+                saveAttendance({ studentId: user.id, status: 'mengajar', type: 'teacher_daily' });
+            };
+
+            return (
+                <Card title={t.teacherDailyAttendance}>
+                    <div className="flex flex-col items-center justify-center p-4">
+                        <Button onClick={handleMark} disabled={hasAttended} className={hasAttended ? 'bg-green-500 w-full' : 'bg-blue-600 w-full'}>
+                            {hasAttended ? t.teachingMarked : t.markTeaching}
+                        </Button>
+                    </div>
+                </Card>
+            );
+        };
+
+        const TeacherStudentAttendance = () => {
+            const { user } = useAuth();
+            const { t } = useLanguage();
+            const { schedules } = useSchedule();
+            const { attendanceRecords, saveAttendance } = useAttendance();
+            const [selectedScheduleId, setSelectedScheduleId] = React.useState('');
+
+            const teacherSchedules = schedules.filter(s => s.teacher === user.name);
+            const selectedSchedule = schedules.find(s => s.id === selectedScheduleId);
+            const studentsInClass = selectedSchedule ? Object.entries(MOCK_USERS).filter(([id, u]) => u.role === 'student' && u.class === selectedSchedule.class) : [];
+            
+            const getStudentStatus = (studentId) => {
+                const today = new Date().toISOString().slice(0, 10);
+                const record = attendanceRecords.find(r => r.studentId === studentId && r.scheduleId === selectedScheduleId && r.date === today && r.type === 'subject');
+                return record ? record.status : '';
+            };
+
+            const handleStatusChange = (studentId, status) => {
+                saveAttendance({ studentId, scheduleId: selectedScheduleId, status, type: 'subject' });
+            };
+
+            return (
+                <Card title={t.studentAttendance}>
+                    <div className="mb-4">
+                        <label htmlFor="subject-select" className="block text-sm font-medium text-gray-700 mb-1">{t.selectSubject}</label>
+                        <select id="subject-select" value={selectedScheduleId} onChange={e => setSelectedScheduleId(e.target.value)} className="w-full p-2 border rounded-md">
+                            <option value="">-- {t.selectSubject} --</option>
+                            {teacherSchedules.map(s => <option key={s.id} value={s.id}>{s.subject} ({s.class}) - {s.day} {s.time}</option>)}
+                        </select>
+                    </div>
+                    {selectedScheduleId ? (
+                        <table className="w-full text-left">
+                            <thead><tr className="border-b"><th className="py-2">{t.name}</th><th className="py-2">{t.status}</th></tr></thead>
+                            <tbody>
+                                {studentsInClass.map(([id, u]) => (
+                                    <tr key={id} className="border-b">
+                                        <td className="py-2">{u.name}</td>
+                                        <td className="py-2">
+                                            <select value={getStudentStatus(id)} onChange={e => handleStatusChange(id, e.target.value)} className="p-1 border rounded-md">
+                                                <option value="">-</option>
+                                                <option value="hadir">{t.present}</option><option value="izin">{t.permit}</option><option value="sakit">{t.sick}</option><option value="alfa">{t.absent}</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    ) : <p className="text-gray-500">{t.noSubjectSelected}</p>}
+                </Card>
+            );
+        };
+
+        const StudentDailyAttendance = () => {
+            const { user } = useAuth();
+            const { t } = useLanguage();
+            const { attendanceRecords, saveAttendance } = useAttendance();
+
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const hasAttendedDaily = attendanceRecords.some(r => r.studentId === user.id && r.date === todayStr && r.type === 'daily');
+
+            const handleMarkDaily = () => {
+                saveAttendance({ studentId: user.id, status: 'hadir', type: 'daily' });
+            };
+
+            return (
+                <Card title={t.dailyClassAttendance}>
+                    <div className="flex flex-col items-center justify-center p-4">
+                        <Button onClick={handleMarkDaily} disabled={hasAttendedDaily} className={hasAttendedDaily ? 'bg-green-500 w-full' : 'bg-blue-600 w-full'}>
+                            {hasAttendedDaily ? t.dailyAttendanceMarked : t.markDailyAttendance}
+                        </Button>
+                    </div>
+                </Card>
+            );
+        };
+
+
+        const StudentSubjectAttendance = () => {
+            const { user } = useAuth();
+            const { t } = useLanguage();
+            const { schedules } = useSchedule();
+            const { attendanceRecords, saveAttendance } = useAttendance();
+
+            const today = new Date().toLocaleString('en-US', { weekday: 'long' });
+            const todaySchedules = schedules.filter(s => s.class === user.class && s.day === today);
+
+            const isAttended = (scheduleId) => {
+                const todayStr = new Date().toISOString().slice(0, 10);
+                return attendanceRecords.some(r => r.studentId === user.id && r.scheduleId === scheduleId && r.date === todayStr && r.type === 'subject');
+            };
+
+            const handleMarkAttendance = (scheduleId) => {
+                saveAttendance({ studentId: user.id, scheduleId, status: 'hadir', type: 'subject' });
+            };
+
+            return (
+                <Card title={t.subjectAttendance}>
+                    {todaySchedules.length > 0 ? (
+                        <ul className="space-y-3">
+                            {todaySchedules.map(s => (
+                                <li key={s.id} className="p-3 bg-gray-50 rounded-lg flex justify-between items-center">
+                                    <div>
+                                        <p className="font-bold text-gray-800">{s.subject}</p>
+                                        <p className="text-sm text-gray-600">{s.time} - {s.teacher}</p>
+                                    </div>
+                                    <Button onClick={() => handleMarkAttendance(s.id)} disabled={isAttended(s.id)} className={isAttended(s.id) ? 'bg-green-500' : 'bg-blue-600'}>
+                                        {isAttended(s.id) ? t.attendanceMarked : t.markClassAttendance}
+                                    </Button>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : <p className="text-gray-500">{t.noSchedule}</p>}
+                </Card>
+            );
+        };
+        
+        const AdminDashboard = () => {
+            const { t } = useLanguage();
+            const { user } = useAuth();
+            const { schedules, saveSchedule, deleteSchedule } = useSchedule();
+            return (<div className="space-y-6"><h1 className="text-3xl font-bold text-gray-900">Admin {t.dashboard}</h1><div className="grid grid-cols-1 md:grid-cols-2 gap-6"><AttendanceRecapChart title={t.monthlyStudentRecap} /><Card title={t.userManagement}><table className="w-full text-left"><thead><tr className="border-b"><th className="py-2">{t.name}</th><th className="py-2">{t.email}</th><th className="py-2">{t.role}</th><th className="py-2">{t.action}</th></tr></thead><tbody>{Object.values(MOCK_USERS).map(u => (<tr key={u.email} className="border-b"><td className="py-2">{u.name}</td><td className="py-2">{u.email}</td><td className="py-2 capitalize">{t[u.role]}</td><td className="py-2 space-x-2"><button className="text-blue-500 hover:underline">{t.edit}</button><button className="text-red-500 hover:underline">{t.delete}</button></td></tr>))}</tbody></table></Card></div><div className="mt-6"><ScheduleManagement schedules={schedules} onSave={saveSchedule} onDelete={deleteSchedule} t={t} user={user} /></div></div>);
+        };
+
+        const TeacherDashboard = () => {
+            const { user } = useAuth();
+            const { t } = useLanguage();
+            const { schedules, saveSchedule, deleteSchedule } = useSchedule();
+            const mySchedules = schedules.filter(s => s.teacher === user.name);
+
+            return (
+                <div className="space-y-6">
+                    <h1 className="text-3xl font-bold text-gray-900">{t.teacher} {t.dashboard}</h1>
+                    <div className="space-y-6">
+                        <TeacherDailyAttendance />
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <TeacherStudentAttendance />
+                            <AttendanceRecapChart title={t.monthlyStudentRecap} />
+                        </div>
+                         <div className="mt-6">
+                            <ScheduleManagement schedules={schedules} onSave={saveSchedule} onDelete={deleteSchedule} t={t} user={user} />
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const StudentDashboard = () => {
+            const { t } = useLanguage();
+            return (
+                <div className="space-y-6">
+                    <h1 className="text-3xl font-bold text-gray-900">Dasbor Siswa</h1>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-6">
+                            <StudentDailyAttendance />
+                            <StudentSubjectAttendance />
+                        </div>
+                        <AttendanceRecapChart title={t.monthlyRecap} />
+                    </div>
+                </div>
+            );
+        };
+        // -- END: DASHBOARD COMPONENTS --
+
+        // -- START: MAIN APP & LOGIN PAGE --
+        const LoginPage = () => {
+            const { login } = useAuth();
+            const { t } = useLanguage();
+            const [email, setEmail] = React.useState('');
+            const [password, setPassword] = React.useState('');
+            const handleLogin = (e) => { e.preventDefault(); login(email); };
+            return (<div className="flex items-center justify-center min-h-screen"><div className="w-full max-w-md p-8 space-y-6 bg-white rounded-xl shadow-lg"><div className="text-center"><h1 className="text-4xl font-bold text-blue-600">{t.appName}</h1><p className="text-gray-500">Sistem Absensi Cerdas</p></div><form onSubmit={handleLogin} className="space-y-6"><div><label className="block text-sm font-medium text-gray-700">{t.email}</label><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3 py-2 mt-1 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" placeholder="contoh: student@smarttime.app" required /></div><div><label className="block text-sm font-medium text-gray-700">{t.password}</label><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-3 py-2 mt-1 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" placeholder="********" required /></div><div><Button type="submit" className="w-full">{t.login}</Button></div></form><div className="text-xs text-gray-500 text-center space-y-1 mt-4"><p>Coba login dengan email mock:</p><p><b>admin@smarttime.app</b></p><p><b>budi@smarttime.app</b> (Guru)</p><p><b>ani@smarttime.app</b> (Siswa)</p><p><b>citra@smarttime.app</b> (Siswa)</p></div></div></div>);
+        };
+
+        function App() {
+          return (
+            <LanguageProvider>
+              <AuthProvider>
+                <ScheduleProvider>
+                  <AttendanceProvider>
+                    <MainApp />
+                  </AttendanceProvider>
+                </ScheduleProvider>
+              </AuthProvider>
+            </LanguageProvider>
+          );
+        }
+
+        function MainApp() {
+            const { user, logout } = useAuth();
+            const { t } = useLanguage();
+            if (!user) return <LoginPage />;
+            const renderDashboard = () => {
+                switch (user.role) {
+                    case 'admin': return <AdminDashboard />;
+                    case 'teacher': return <TeacherDashboard />;
+                    case 'student': return <StudentDashboard />;
+                    default: return <p>Role tidak dikenali.</p>;
+                }
+            };
+            return (<div className="min-h-screen bg-gray-50"><header className="bg-white shadow-sm"><nav className="container mx-auto px-6 py-4 flex justify-between items-center"><div className="text-2xl font-bold text-blue-600">{t.appName}</div><div className="flex items-center space-x-4"><span className="text-gray-700">{t.welcome}, <span className="font-bold">{user.name}</span></span><LanguageSwitcher /><Button onClick={logout} className="bg-red-500 hover:bg-red-600">{t.logout}</Button></div></nav></header><main className="container mx-auto px-6 py-8">{renderDashboard()}</main></div>);
+        }
+        // -- END: MAIN APP & LOGIN PAGE --
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+
+    </script>
+</body>
+</html>
+
